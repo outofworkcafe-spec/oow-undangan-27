@@ -358,6 +358,7 @@ footer a{color:var(--cream)}
   function state(s){ document.body.setAttribute('data-state', s); }
   function readToken(){
     var h = (location.hash || '').slice(1);
+    if(h && document.getElementById(h)) h = ''; // #countdown dll. adalah bagian halaman, bukan kode tamu
     if(!h || !/^[A-Za-z0-9]{8,40}$/.test(h)){ try{ h = new URLSearchParams(location.search).get('t') || h; }catch(e){} }
     if(/^[A-Za-z0-9]{8,40}$/.test(h)) return h;
     return ENDPOINT ? '' : 'contohBudi01'; // mode draft: tanpa kode, tampilkan contoh tamu
@@ -403,7 +404,25 @@ footer a{color:var(--cream)}
     }).catch(function(){ state('error'); });
   }
   $('retry').addEventListener('click', init);
-  window.addEventListener('hashchange', function(){ if(readToken() !== token) init(); });
+  // Link di dalam halaman (RSVP now, Scroll for more) cukup menggulir layar,
+  // tanpa mengganti #kode tamu di alamat.
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if(!a) return;
+    var el = document.getElementById(a.getAttribute('href').slice(1));
+    if(!el) return;
+    e.preventDefault();
+    el.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
+  });
+  window.addEventListener('hashchange', function(){
+    var h = (location.hash || '').slice(1), el = h && document.getElementById(h);
+    if(el){ // jaga-jaga: kembalikan kode tamu ke alamat
+      if(token && history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#' + token);
+      el.scrollIntoView();
+      return;
+    }
+    if(readToken() !== token) init();
+  });
 
   // ---------- hitung mundur ----------
   function tick(){
